@@ -123,6 +123,6 @@ data = client.get_data(param1="value1", param2="value2")
 if client.is_available():
     print("API доступно")
 
-# Закрытие сессии
+# Закрытие сессии.
 client.close()
 """
