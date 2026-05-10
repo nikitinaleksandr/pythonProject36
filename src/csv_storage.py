@@ -4,6 +4,7 @@ from typing import List, Dict, Any, Optional
 from src.aircraft import Aircraft
 from datetime import datetime  # Импорт на уровне модуля
 
+
 class CSVStorage:
     """
     Класс для хранения данных о воздушных судах в формате CSV.
@@ -31,32 +32,24 @@ class CSVStorage:
     def save(self, aircrafts: List[Aircraft]) -> bool:
         """
         Сохраняет список самолётов в CSV‑файл.
-
-        Args:
-            aircrafts (List[Aircraft]): Список объектов Aircraft для сохранения.
-
-        Returns:
-            bool: True при успешном сохранении, False при ошибке.
         """
         try:
-            # Преобразуем объекты Aircraft в словари
             data_to_save = [aircraft.to_dict() for aircraft in aircrafts]
 
             with open(self.filename, 'w', newline='', encoding='utf-8') as csvfile:
                 writer = csv.DictWriter(csvfile, fieldnames=self.fieldnames)
-
-                # Всегда записываем заголовок
                 writer.writeheader()
 
-                # Записываем данные
                 for row in data_to_save:
-                    # Обрабатываем поле sensors (список) — преобразуем в строку
+                    # Обрабатываем sensors (список -> строка)
                     if isinstance(row.get('sensors'), list):
-                row['sensors'] = ';'.join(map(str, row['sensors']))
-            # Обрабатываем datetime — преобразуем в ISO‑строку
-            if row.get('last_contact_time'):
-                row['last_contact_time'] = row['last_contact_time'].isoformat()
-            writer.writerow(row)
+                        row['sensors'] = ';'.join(map(str, row['sensors']))
+
+                    # Обрабатываем datetime
+                    if row.get('last_contact_time'):
+                        row['last_contact_time'] = row['last_contact_time'].isoformat()
+
+                    writer.writerow(row)
 
             print(f"✅ Данные успешно сохранены в {self.filename} ({len(aircrafts)} записей)")
             return True
@@ -68,10 +61,24 @@ class CSVStorage:
     def load(self) -> List[Aircraft]:
         """
         Загружает данные о самолётах из CSV‑файла.
-
-        Returns:
-            List[Aircraft]: Список объектов Aircraft.
         """
+
+        def safe_int(value: Optional[str]) -> Optional[int]:
+            if not value or not value.strip():
+                return None
+            try:
+                return int(value)
+            except ValueError:
+                return None
+
+        def safe_float(value: Optional[str]) -> Optional[float]:
+            if not value or not value.strip():
+                return None
+            try:
+                return float(value)
+            except ValueError:
+                return None
+
         aircrafts = []
         if not os.path.isfile(self.filename):
             print(f"⚠️ Файл {self.filename} не найден.")
@@ -82,56 +89,49 @@ class CSVStorage:
                 reader = csv.DictReader(csvfile)
 
                 for row in reader:
-                    # Восстанавливаем sensors из строки
-            if row['sensors']:
-                try:
-                    row['sensors'] = [int(x) for x in row['sensors'].split(';') if x.strip().isdigit()]
-                except (ValueError, AttributeError):
-                    row['sensors'] = []
-            else:
-                row['sensors'] = []
+                    # Восстанавливаем sensors
+                    if row['sensors']:
+                        try:
+                            row['sensors'] = [int(x) for x in row['sensors'].split(';') if x.strip().isdigit()]
+                        except (ValueError, AttributeError):
+                            row['sensors'] = []
+                    else:
+                        row['sensors'] = []
 
-            # Восстанавливаем last_contact_time из строки
-            if row['last_contact_time']:
-                try:
-                    row['last_contact_time'] = datetime.fromisoformat(row['last_contact_time'])
-                except ValueError:
-                    row['last_contact_time'] = None
-            else:
-                row['last_contact_time'] = None
+                    # Восстанавливаем datetime
+                    if row['last_contact_time']:
+                        try:
+                            row['last_contact_time'] = datetime.fromisoformat(row['last_contact_time'])
+                        except ValueError:
+                            row['last_contact_time'] = None
+                    else:
+                        row['last_contact_time'] = None
 
-            # Преобразуем строки обратно в нужные типы с проверками
-            row['on_ground'] = row['on_ground'].lower() == 'true' if row['on_ground'] else False
-            row['spi'] = row['spi'].lower() == 'true' if row['spi'] else False
-            row['is_airborne'] = row['is_airborne'].lower() == 'true' if row['is_airborne'] else False
+                    # Преобразуем булевы поля
+                    row['on_ground'] = row['on_ground'].lower() == 'true' if row['on_ground'] else False
+                    row['spi'] = row['spi'].lower() == 'true' if row['spi'] else False
+                    row['is_airborne'] = row['is_airborne'].lower() == 'true' if row['is_airborne'] else False
 
-            # Безопасное преобразование числовых полей
-            def safe_int(value):
-                return int(value) if value and value.strip() else None
-
-            def safe_float(value):
-                return float(value) if value and value.strip() else None
-
-            # Создаём объект Aircraft из словаря
-            aircraft = Aircraft(
-                icao24=row['icao24'],
-                callsign=row['callsign'],
-                origin_country=row['origin_country'],
-                last_contact=safe_int(row['last_contact']),
-                longitude=safe_float(row['longitude']),
-                latitude=safe_float(row['latitude']),
-                baro_altitude=safe_float(row['baro_altitude']),
-                on_ground=row['on_ground'],
-                velocity=safe_float(row['velocity']),
-                heading=safe_float(row['heading']),
-                vertical_rate=safe_float(row['vertical_rate']),
-                sensors=row['sensors'],
-                geo_altitude=safe_float(row['geo_altitude']),
-                squawk=row['squawk'],
-                spi=row['spi'],
-                position_source=safe_int(row['position_source'])
-            )
-            aircrafts.append(aircraft)
+                    # Создаём объект Aircraft
+                    aircraft = Aircraft(
+                        icao24=row['icao24'],
+                        callsign=row['callsign'],
+                        origin_country=row['origin_country'],
+                        last_contact=safe_int(row['last_contact']),
+                        longitude=safe_float(row['longitude']),
+                        latitude=safe_float(row['latitude']),
+                        baro_altitude=safe_float(row['baro_altitude']),
+                        on_ground=row['on_ground'],
+                        velocity=safe_float(row['velocity']),
+                        heading=safe_float(row['heading']),
+                        vertical_rate=safe_float(row['vertical_rate']),
+                        sensors=row['sensors'],
+                        geo_altitude=safe_float(row['geo_altitude']),
+                        squawk=row['squawk'],
+                        spi=row['spi'],
+                        position_source=safe_int(row['position_source'])
+                    )
+                    aircrafts.append(aircraft)
 
             print(f"✅ Данные успешно загружены из {self.filename} ({len(aircrafts)} записей)")
             return aircrafts
@@ -143,9 +143,6 @@ class CSVStorage:
     def clear(self) -> bool:
         """
         Очищает CSV‑файл (создаёт пустой файл с заголовком).
-
-        Returns:
-            bool: True при успехе, False при ошибке.
         """
         try:
             with open(self.filename, 'w', newline='', encoding='utf-8') as csvfile:
