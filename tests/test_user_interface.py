@@ -3,7 +3,7 @@ from unittest.mock import patch, MagicMock
 from io import StringIO
 from src.flight_tracker import FlightTracker
 from src.aircraft import Aircraft
-from your_module import UserInterface  # замените на актуальный путь
+from src.user_interface import UserInterface
 
 
 class TestUserInterface(unittest.TestCase):

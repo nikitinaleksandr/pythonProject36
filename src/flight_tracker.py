@@ -204,3 +204,29 @@ class FlightTracker:
             'highest_altitude': highest.get_altitude() if highest else None,
             'last_update': highest.get_last_contact_time() if highest else None
         }
+
+    def get_top_n_highest(self, n: int) -> List[Aircraft]:
+        """
+        Возвращает топ‑N самых высоко летящих самолётов.
+
+
+        Args:
+            n (int): Количество самолётов для возврата (должно быть > 0).
+
+        Returns:
+            List[Aircraft]: Список из N самых высоко летящих самолётов (или меньше, если всего самолётов меньше N).
+        """
+        if n <= 0:
+            return []
+
+        airborne = self.get_airborne_aircrafts()
+        if not airborne:
+            return []
+
+        # Сортируем самолёты по высоте (в порядке убывания) и берём первые N
+        sorted_aircrafts = sorted(
+            airborne,
+            key=lambda ac: ac.get_altitude() or 0,
+            reverse=True
+        )
+        return sorted_aircrafts[:n]

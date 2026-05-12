@@ -38,7 +38,7 @@ def main():
         print("=" * 50)
 
         # Запускаем интерактивный режим
-        UserInterface(tracker)
+        UserInterface(tracker).run()
 
     except Exception as e:
         print(f" Критическая ошибка при запуске приложения: {e}")

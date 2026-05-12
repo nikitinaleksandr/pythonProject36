@@ -138,6 +138,80 @@ class TestFlightTracker(unittest.TestCase):
         self.assertIsNone(stats['highest_altitude'])
         self.assertIsNone(stats['last_update'])
 
+    def test_get_top_n_highest_n_positive(self):
+        """Тест: получение топ‑N самолётов при положительном N."""
+        high = Aircraft(icao24='HIGH', baro_altitude=15000, on_ground=False)
+        medium = Aircraft(icao24='MED', baro_altitude=10000, on_ground=False)
+        low = Aircraft(icao24='LOW', baro_altitude=5000, on_ground=False)
+        grounded = Aircraft(icao24='GND', on_ground=True)
+        self.tracker._aircrafts = [high, medium, low, grounded]
+
+        top_2 = self.tracker.get_top_n_highest(2)
+        self.assertEqual(len(top_2), 2)
+        self.assertEqual(top_2[0], high)  # Самый высокий
+        self.assertEqual(top_2[1], medium)  # Второй по высоте
+
+    def test_get_top_n_highest_n_larger_than_available(self):
+        """Тест: N больше, чем доступных самолётов в воздухе."""
+        aircraft1 = Aircraft(icao24='A1', baro_altitude=10000, on_ground=False)
+        aircraft2 = Aircraft(icao24='A2', baro_altitude=8000, on_ground=False)
+        self.tracker._aircrafts = [aircraft1, aircraft2]
+
+        # Запрашиваем топ‑5, но есть только 2 в воздухе
+        top_5 = self.tracker.get_top_n_highest(5)
+        self.assertEqual(len(top_5), 2)  # Возвращаем все доступные
+        self.assertEqual(top_5[0], aircraft1)
+        self.assertEqual(top_5[1], aircraft2)
+
+    def test_get_top_n_highest_n_zero(self):
+        """Тест: N = 0."""
+        self.tracker._aircrafts = [self.test_aircraft1, self.test_aircraft2]
+        result = self.tracker.get_top_n_highest(0)
+        self.assertEqual(result, [])  # Должен вернуть пустой список
+
+    def test_get_top_n_highest_n_negative(self):
+        """Тест: отрицательный N."""
+        self.tracker._aircrafts = [self.test_aircraft1, self.test_aircraft2]
+        result = self.tracker.get_top_n_highest(-3)
+        self.assertEqual(result, [])  # Должен вернуть пустой список
+
+    def test_get_top_n_highest_no_airborne(self):
+        """Тест: нет самолётов в воздухе (все на земле)."""
+        grounded1 = Aircraft(icao24='G1', on_ground=True)
+        grounded2 = Aircraft(icao24='G2', on_ground=True)
+        self.tracker._aircrafts = [grounded1, grounded2]
+
+        result = self.tracker.get_top_n_highest(3)
+        self.assertEqual(result, [])  # Должен вернуть пустой список
+
+    def test_get_top_n_highest_with_none_altitude(self):
+        """Тест: обработка самолётов с None в высоте."""
+        high = Aircraft(icao24='HIGH', baro_altitude=12000, on_ground=False)
+        none_alt = Aircraft(icao24='NONE', baro_altitude=None, on_ground=False)  # Высота None
+        low = Aircraft(icao24='LOW', baro_altitude=6000, on_ground=False)
+        self.tracker._aircrafts = [high, none_alt, low]
+
+        top_3 = self.tracker.get_top_n_highest(3)
+        self.assertEqual(len(top_3), 3)
+        # Самолёт с None должен быть последним
+        self.assertEqual(top_3[0], high)
+        self.assertEqual(top_3[1], low)
+        self.assertEqual(top_3[2], none_alt)
+
+    def test_get_top_n_highest_same_altitudes(self):
+        """Тест: несколько самолётов на одинаковой высоте."""
+        ac1 = Aircraft(icao24='A1', baro_altitude=10000, on_ground=False)
+        ac2 = Aircraft(icao24='A2', baro_altitude=10000, on_ground=False)
+        ac3 = Aircraft(icao24='A3', baro_altitude=8000, on_ground=False)
+        self.tracker._aircrafts = [ac1, ac2, ac3]
+
+        top_2 = self.tracker.get_top_n_highest(2)
+        self.assertEqual(len(top_2), 2)
+        # Оба на 10 000 м должны попасть в топ‑2
+        self.assertIn(ac1, top_2)
+        self.assertIn(ac2, top_2)
+        self.assertNotIn(ac3, top_2)
+
 
 if __name__ == '__main__':
     unittest.main()

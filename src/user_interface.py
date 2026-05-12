@@ -3,11 +3,9 @@ from typing import List, Optional
 from src.flight_tracker import FlightTracker
 from src.aircraft import Aircraft
 
-
 class UserInterface:
     """
     Класс пользовательского интерфейса для системы отслеживания полётов.
-
 
     Предоставляет консольный интерфейс для взаимодействия с FlightTracker.
     """
@@ -21,7 +19,6 @@ class UserInterface:
         """
         self.tracker = flight_tracker
 
-
     def run(self):
         """Запускает интерактивный режим работы с системой."""
         print("✈️ Система отслеживания воздушных судов")
@@ -29,7 +26,7 @@ class UserInterface:
 
         while True:
             self._show_menu()
-            choice = input("\nВыберите действие (1–8): ").strip()
+            choice = input("\nВыберите действие (1–9): ").strip()
 
             if choice == '1':
                 self._update_data()
@@ -44,8 +41,10 @@ class UserInterface:
             elif choice == '6':
                 self._show_highest_aircraft()
             elif choice == '7':
-                self._show_statistics()
+                self._show_top_n_highest()
             elif choice == '8':
+                self._show_statistics()
+            elif choice == '9':
                 print("👋 До свидания!")
                 break
             else:
@@ -60,8 +59,9 @@ class UserInterface:
         print("4. Показать самолёты в воздухе")
         print("5. Показать самолёты по стране")
         print("6. Показать самый высоко летящий самолёт")
-        print("7. Показать сводную статистику")
-        print("8. Выход")
+        print("7. Показать топ‑N самых высоко летящих самолётов")
+        print("8. Показать сводную статистику")
+        print("9. Выход")
 
     def _update_data(self):
         """Обновляет данные через FlightTracker."""
@@ -121,6 +121,39 @@ class UserInterface:
         else:
             print("❌ Нет данных о высоте полёта самолётов")
 
+    def _show_top_n_highest(self):
+        """Показать топ‑N самых высоко летящих самолётов."""
+        try:
+            n_input = input("Введите количество самолётов для показа в топе: ")
+            n = int(n_input)
+
+            if n <= 0:
+                print("❌ Количество должно быть положительным числом.")
+                return
+
+            top_aircrafts = self.tracker.get_top_n_highest(n)
+
+            if not top_aircrafts:
+                print("🛬 В данный момент нет самолётов в воздухе")
+                return
+
+            print(f"\n🔝 Топ-{n} самых высоко летящих самолётов:")
+            print("-" * 50)
+
+            for i, aircraft in enumerate(top_aircrafts, 1):
+                altitude = aircraft.get_altitude()
+                print(f"{i}. ICAO24: {aircraft.icao24}")
+                print(f"   Позывной: {aircraft.callsign or 'Не указан'}")
+                print(f"   Страна: {aircraft.origin_country or 'Не указана'}")
+                print(f"   Высота: {altitude or 'Нет данных'} м")
+                print()
+
+        except ValueError:
+            print("❌ Ошибка: введите корректное число.")
+        except Exception as e:
+            print(f"❌ Ошибка при получении топ-{n} самолётов: {e}")
+
+
     def _show_statistics(self):
         """Показывает сводную статистику."""
         stats = self.tracker.get_summary_stats()
@@ -135,7 +168,6 @@ class UserInterface:
             print(f"Максимальная высота: {altitude:.0f} м")
         else:
             print("Максимальная высота: данные отсутствуют")
-
         if stats['last_update']:
             print(f"Последнее обновление: {stats['last_update']}")
 
@@ -150,26 +182,3 @@ class UserInterface:
     def _display_aircraft_info(self, aircraft: Aircraft):
         """Отображает полную информацию о самолёте."""
         print("\n" + "=" * 50)
-        print("🛩️ ИНФОРМАЦИЯ О САМОЛЁТЕ")
-        print("=" * 50)
-        print(f"ICAO24: {aircraft.icao24}")
-        print(f"Позывной: {aircraft.callsign or 'Не указан'}")
-        print(f"Страна: {aircraft.origin_country or 'Не указана'}")
-        print(f"Долгота: {aircraft.longitude or 'N/A'}")
-        print(f"Широта: {aircraft.latitude or 'N/A'}")
-        print(f"Барометрическая высота: {aircraft.baro_altitude or 'N/A'} м")
-        print(f"Геопотенциальная высота: {aircraft.geo_altitude or 'N/A'} м")
-        print(f"Скорость: {aircraft.velocity or 'N/A'} м/с")
-        print(f"Курс: {aircraft.heading or 'N/A'}°")
-        print(f"Вертикальная скорость: {aircraft.vertical_rate or 'N/A'} м/с")
-        print(f"На земле: {'Да' if aircraft.on_ground else 'Нет'}")
-        print(f"SPI: {'Да' if aircraft.spi else 'Нет'}")
-        print(f"Код Squawk: {aircraft.squawk or 'N/A'}")
-        print(f"Источник позиции: {aircraft.position_source or 'N/A'}")
-        altitude = aircraft.get_altitude()
-        print(f"Текущая высота: {altitude:.0f} м" if altitude else "Текущая высота: N/A")
-        last_contact = aircraft.get_last_contact_time()
-        print(f"Последний контакт: {last_contact}" if last_contact else "Последний контакт: N/A")
-        sensors = aircraft.sensors or []
-        print(f"Датчики: {', '.join(map(str, sensors)) if sensors else 'N/A'}")
-        print("=" * 50)
